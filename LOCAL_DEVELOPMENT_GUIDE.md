@@ -28,17 +28,17 @@ source .venv/bin/activate
 pip install -r requirements.txt
 uvicorn backend-production:app --reload
 ```
-- The backend talks to real GCP services when credentials exist; otherwise it falls back to placeholders while keeping API signatures.
+- The backend attempts to connect to real GCP services when credentials exist. If connections fail, it logs errors at startup and the `/api/health` endpoint will show a `degraded` status. Check the terminal for detailed error messages.
 
 ### OCR & Document AI Setup
-1. Authenticate with the shared project (`nevis2`, project number `1008987098142`) using `gcloud auth application-default login --project nevis2 --account salardini@ameratat.com`.
-2. In the repo root `.env`, set `GCLOUD_PROJECT_NUMBER`, `GCLOUD_PROJECT_ID`, `GCLOUD_USERNAME`, `PROJECT_ID=nevis2`, and `DOCUMENT_AI_LOCATION=us`. In `nevis-app/.env`, provide `PROJECT_ID`, `REGION` (e.g., `us-central1` for buckets), `BUCKET_NAME` (use `nevis2-medical-uploads`), `PROCESSOR_ID`, and `DOCUMENT_AI_LOCATION` (`us` for the default OCR processor).
-3. When Cloud Storage is unavailable locally, the FastAPI server now caches uploaded documents in memory so the `/api/extract-text` endpoint can still call Document AI without size constraints.
+1. Authenticate with your GCP project using `gcloud auth application-default login`.
+2. In `nevis-app/.env`, provide `PROJECT_ID`, `REGION`, `BUCKET_NAME`, `PROCESSOR_ID`, and `DOCUMENT_AI_LOCATION`.
+3. The backend now caches uploaded files in memory when Cloud Storage is unavailable, allowing `/api/extract-text` to function locally.
 
 ### Transcription Services
-1. The Upload tab supports secure recording/upload via the `AudioRecorder` component. Transcripts are rendered in the new Transcription Services panel, which pulls from `/api/upload/audio` + `/api/transcribe`.
-2. Ensure your `.env` still includes `GOOGLE_APPLICATION_CREDENTIALS` pointing at a service account with Cloud Speech-to-Text access; otherwise the backend falls back to placeholder transcripts.
-3. Download bulk transcripts directly from the panel to attach to chart reviews or reviews.
+1. The `AudioRecorder` component handles audio uploads. The `/api/transcribe` endpoint now supports multiple audio formats.
+2. Ensure `GOOGLE_APPLICATION_CREDENTIALS` points to a service account with Cloud Speech-to-Text API access. If the API is unavailable, the health check will fail and transcription requests will return an error.
+3. The backend now dynamically handles audio encoding based on the `Content-Type` header, supporting formats like WAV, FLAC, and OGG.
 
 ## Mock Backend Features
 - File uploads store metadata locally when Cloud Storage is unavailable.

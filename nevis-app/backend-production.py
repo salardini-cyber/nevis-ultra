@@ -69,15 +69,17 @@ if firebase_admin and not firebase_admin._apps:
   except Exception as exc:  # pragma: no cover
     logger.warning('Firebase initialization fallback: %s', exc)
 
-storage_client = storage.Client(project=PROJECT_ID) if storage else None
-speech_client = speech.SpeechClient() if speech else None
-vision_client = vision.ImageAnnotatorClient() if vision else None
-firestore_client = firestore.Client(project=PROJECT_ID) if firestore else None
-cloud_logger = cloud_logging.Client(project=PROJECT_ID).logger('nevis-audit') if cloud_logging else None
-
-document_ai_client = None
-if documentai and PROCESSOR_ID:
-  document_ai_client = documentai.DocumentProcessorServiceClient()
+storage_client, speech_client, vision_client, firestore_client, cloud_logger, document_ai_client = None, None, None, None, None, None
+try:
+  storage_client = storage.Client(project=PROJECT_ID) if storage else None
+  speech_client = speech.SpeechClient() if speech else None
+  vision_client = vision.ImageAnnotatorClient() if vision else None
+  firestore_client = firestore.Client(project=PROJECT_ID) if firestore else None
+  cloud_logger = cloud_logging.Client(project=PROJECT_ID).logger('nevis-audit') if cloud_logging else None
+  if documentai and PROCESSOR_ID:
+    document_ai_client = documentai.DocumentProcessorServiceClient()
+except Exception as exc:
+  logger.error('Core Google Cloud client initialization failed: %s', exc)
 
 aiplatform_model = None
 if aiplatform:
@@ -85,7 +87,7 @@ if aiplatform:
     aiplatform.init(project=PROJECT_ID, location=REGION)
     aiplatform_model = aiplatform.TextGenerationModel.from_pretrained('text-bison@001')
   except Exception as exc:  # pragma: no cover
-    logger.warning('Vertex AI initialization failed: %s', exc)
+    logger.error('Vertex AI initialization failed: %s', exc)
 
 
 FINAL_NOTE_SYSTEM_PROMPT = """
@@ -486,8 +488,21 @@ class ExtractTextRequest(BaseModel):
   file_id: str
 
 
+ENCODING_MAP = {}
+if speech:
+  ENCODING_MAP = {
+    'audio/webm': speech.RecognitionConfig.AudioEncoding.WEBM_OPUS,
+    'audio/wav': speech.RecognitionConfig.AudioEncoding.LINEAR16,
+    'audio/flac': speech.RecognitionConfig.AudioEncoding.FLAC,
+    'audio/ogg': speech.RecognitionConfig.AudioEncoding.OGG_OPUS,
+    'audio/amr': speech.RecognitionConfig.AudioEncoding.AMR,
+    'audio/awb': speech.RecognitionConfig.AudioEncoding.AMR_WB
+  }
+
 class TranscriptionRequest(BaseModel):
   audio_id: str
+  content_type: Optional[str] = None
+  sample_rate_hertz: Optional[int] = None
 
 
 security = HTTPBearer()
@@ -702,12 +717,24 @@ async def root():
 
 @app.get('/api/health')
 async def health_check():
+  # Check that all required clients are initialized, reflecting backend capabilities.
+  # This helps diagnose configuration issues from the frontend or monitoring tools.
+  all_ok = all([
+    storage_client,
+    speech_client,
+    vision_client,
+    firestore_client,
+    document_ai_client,
+    aiplatform_model
+  ])
   return {
-    'status': 'ok',
+    'status': 'ok' if all_ok else 'degraded',
     'storage': bool(storage_client),
     'speech': bool(speech_client),
     'vision': bool(vision_client),
-    'firestore': bool(firestore_client)
+    'firestore': bool(firestore_client),
+    'document_ai': bool(document_ai_client),
+    'vertex_ai': bool(aiplatform_model)
   }
 
 
@@ -761,10 +788,16 @@ async def transcribe_audio(payload: TranscriptionRequest, user: Dict[str, Any] =
   blob = bucket.blob(payload.audio_id)
   if not blob.exists():
     raise HTTPException(status_code=404, detail='Audio not found')
+
+  content_type = payload.content_type or blob.content_type or 'audio/webm'
+  encoding = ENCODING_MAP.get(content_type)
+  if not encoding:
+    raise HTTPException(status_code=415, detail=f'Unsupported audio format: {content_type}')
+
   audio_bytes = blob.download_as_bytes()
   config = speech.RecognitionConfig(
-    encoding=speech.RecognitionConfig.AudioEncoding.WEBM_OPUS,
-    sample_rate_hertz=48000,
+    encoding=encoding,
+    sample_rate_hertz=payload.sample_rate_hertz or 48000,
     language_code='en-US',
     model='medical_conversation'
   )
