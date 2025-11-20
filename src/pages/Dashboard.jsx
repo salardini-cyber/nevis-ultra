@@ -35,46 +35,52 @@ export default function Dashboard() {
   const today = new Date();
 
   return (
-    <div className="space-y-6 p-6">
+    <div className="space-y-8 p-8">
       <header className="flex items-center justify-between">
         <div>
-          <p className="text-sm text-slate-500">Welcome back</p>
-          <h1 className="text-2xl font-semibold">Clinical Dashboard</h1>
+          <p className="text-lg text-slate-500">Welcome back</p>
+          <h1 className="bg-gradient-to-r from-brand-600 to-accent-500 bg-clip-text text-4xl font-extrabold text-transparent">
+            Clinical Dashboard
+          </h1>
         </div>
-        <button className="btn-primary inline-flex items-center gap-2" type="button">
-          <Plus size={16} /> Add Appointment
+        <button className="btn-primary glowing-btn" type="button">
+          <Plus size={20} />
+          <span>Add Appointment</span>
         </button>
       </header>
 
-      <section className="grid gap-6 lg:grid-cols-3">
+      <section className="grid gap-8 lg:grid-cols-3">
         <div className="card lg:col-span-2">
-          <div className="mb-4 flex items-center justify-between">
+          <div className="mb-6 flex items-center justify-between">
             <div>
-              <p className="text-lg font-semibold">Appointments</p>
-              <p className="text-sm text-slate-500">{today.toDateString()}</p>
+              <p className="text-xl font-bold">Appointments</p>
+              <p className="text-md text-slate-500">{today.toDateString()}</p>
             </div>
           </div>
-          <div className="space-y-3">
+          <div className="space-y-4">
             {mockAppointments.map((appointment) => (
-              <article key={appointment.id} className="rounded-2xl border border-slate-100 p-4 dark:border-slate-800">
+              <article
+                key={appointment.id}
+                className="rounded-2xl border border-slate-200/80 bg-white/50 p-4 shadow-md transition-all hover:border-brand-300 dark:border-slate-700/80 dark:bg-slate-800/50"
+              >
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-lg font-semibold">{appointment.patient}</p>
-                    <p className="text-sm text-slate-500">{appointment.reason}</p>
+                    <p className="text-lg font-bold text-slate-800 dark:text-slate-100">{appointment.patient}</p>
+                    <p className="text-sm text-slate-600 dark:text-slate-400">{appointment.reason}</p>
                   </div>
-                  <span className="badge badge-success">{appointment.status}</span>
+                  <span className="badge badge-success text-sm">{appointment.status}</span>
                 </div>
-                <p className="text-xs text-slate-500">{appointment.time}</p>
+                <p className="mt-2 text-sm font-semibold text-brand-600 dark:text-brand-400">{appointment.time}</p>
               </article>
             ))}
           </div>
         </div>
 
         <div className="card">
-          <div className="mb-4 flex items-center justify-between">
+          <div className="mb-6 flex items-center justify-between">
             <div>
-              <p className="text-lg font-semibold">Calendar</p>
-              <p className="text-sm text-slate-500">
+              <p className="text-xl font-bold">Calendar</p>
+              <p className="text-md text-slate-500">
                 {currentMonth.toLocaleString('default', { month: 'long', year: 'numeric' })}
               </p>
             </div>
@@ -87,17 +93,19 @@ export default function Dashboard() {
               </button>
             </div>
           </div>
-          <div className="grid grid-cols-7 text-center text-xs font-semibold text-slate-400">
+          <div className="grid grid-cols-7 text-center text-sm font-semibold text-slate-500">
             {daysOfWeek.map((day) => (
               <span key={day}>{day}</span>
             ))}
           </div>
-          <div className="mt-2 grid grid-cols-7 gap-1">
+          <div className="mt-4 grid grid-cols-7 gap-2">
             {calendar.map((date, index) => (
               <div
                 key={index}
-                className={`rounded-xl p-2 text-center text-sm ${
-                  date && date.toDateString() === today.toDateString() ? 'bg-brand/20 font-semibold text-brand' : 'text-slate-600 dark:text-slate-400'
+                className={`rounded-xl p-2 text-center text-lg font-semibold ${
+                  date && date.toDateString() === today.toDateString()
+                    ? 'bg-brand-500 text-white'
+                    : 'text-slate-700 dark:text-slate-300'
                 }`}
               >
                 {date?.getDate() || ''}
@@ -108,18 +116,18 @@ export default function Dashboard() {
       </section>
 
       <section className="card">
-        <div className="mb-4 flex items-center gap-2">
-          <CalendarIcon />
-          <p className="font-semibold">Recent Generated Notes</p>
+        <div className="mb-6 flex items-center gap-3">
+          <CalendarIcon size={24} className="text-brand-500" />
+          <p className="text-xl font-bold">Recent Generated Notes</p>
         </div>
-        <div className="space-y-3">
+        <div className="space-y-4">
           {generatedNotes.slice(0, 3).map((note) => (
-            <div key={note.id} className="rounded-xl border border-slate-100 p-4 text-sm dark:border-slate-800">
-              <p className="font-semibold">{note.createdAt}</p>
-              <p className="text-slate-500">{note.content?.slice(0, 180)}…</p>
+            <div key={note.id} className="rounded-xl border border-slate-200/80 p-4 text-sm dark:border-slate-700/80">
+              <p className="font-semibold text-slate-800 dark:text-slate-100">{note.createdAt}</p>
+              <p className="mt-1 text-slate-600 dark:text-slate-400">{note.content?.slice(0, 180)}…</p>
             </div>
           ))}
-          {!generatedNotes.length && <p className="text-sm text-slate-500">No notes generated yet.</p>}
+          {!generatedNotes.length && <p className="text-md text-slate-500">No notes generated yet.</p>}
         </div>
       </section>
     </div>

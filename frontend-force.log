@@ -1,0 +1,10 @@
+
+> nevis-medical-documentation@1.0.0 dev
+> vite --force
+
+Forced re-optimization of dependencies
+
+  VITE v5.0.8  ready in 330 ms
+
+  ➜  Local:   http://localhost:5173/
+  ➜  Network: use --host to expose
